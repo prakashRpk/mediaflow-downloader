@@ -62,19 +62,46 @@ def detect_platform(url: str) -> str:
     return "Media"
 
 
-def extract_video_info(url: str) -> Dict[str, Any]:
-    ydl_opts = {
+def get_cookiefile_path() -> Optional[str]:
+    cookies_env = os.environ.get("COOKIES_TXT") or os.environ.get("YOUTUBE_COOKIES")
+    if cookies_env and cookies_env.strip():
+        cookie_path = os.path.join(tempfile.gettempdir(), "mediaflow_cookies.txt")
+        with open(cookie_path, "w", encoding="utf-8") as f:
+            f.write(cookies_env.strip() + "\n")
+        return cookie_path
+    local_cookies = BASE_DIR / "cookies.txt"
+    if local_cookies.exists():
+        return str(local_cookies)
+    return None
+
+
+def build_ydl_opts(extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    opts: Dict[str, Any] = {
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
-        "skip_download": True,
         "http_headers": {
             "User-Agent": (
                 "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
                 "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
             )
         },
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android_vr", "tv", "web"],
+            }
+        },
     }
+    cookiefile = get_cookiefile_path()
+    if cookiefile:
+        opts["cookiefile"] = cookiefile
+    if extra:
+        opts.update(extra)
+    return opts
+
+
+def extract_video_info(url: str) -> Dict[str, Any]:
+    ydl_opts = build_ydl_opts({"skip_download": True})
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=False)
 
@@ -203,20 +230,13 @@ def run_download_job(job_id: str, url: str, fmt: str, quality: str) -> None:
                 job["file_path"] = filepath
 
     outtmpl = os.path.join(temp_dir, "%(title).100s.%(ext)s")
-    ydl_opts: Dict[str, Any] = {
-        "outtmpl": outtmpl,
-        "noplaylist": True,
-        "quiet": True,
-        "no_warnings": True,
-        "progress_hooks": [progress_hook],
-        "postprocessor_hooks": [postprocessor_hook],
-        "http_headers": {
-            "User-Agent": (
-                "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-                "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-            )
-        },
-    }
+    ydl_opts = build_ydl_opts(
+        {
+            "outtmpl": outtmpl,
+            "progress_hooks": [progress_hook],
+            "postprocessor_hooks": [postprocessor_hook],
+        }
+    )
 
     if fmt in VIDEO_FORMATS:
         if quality == "best" or not quality.isdigit():
@@ -290,7 +310,17 @@ async def get_info(payload: InfoRequest) -> Dict[str, Any]:
         return await asyncio.to_thread(extract_video_info, url)
     except yt_dlp.utils.DownloadError as exc:
         msg = str(exc)
-        if "instagram" in url.lower() and ("login" in msg.lower() or "cookies" in msg.lower()):
+        lower_msg = msg.lower()
+        if "not a bot" in lower_msg or "sign in to confirm" in lower_msg:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "YouTube blocked this cloud server IP with a bot check. "
+                    "To fix this on Render, add a COOKIES_TXT environment variable "
+                    "with your YouTube cookies.txt content and redeploy."
+                ),
+            )
+        if "instagram" in url.lower() and ("login" in lower_msg or "cookies" in lower_msg):
             raise HTTPException(
                 status_code=400,
                 detail="This Instagram post requires login or is private. Only public Reels/Posts can be downloaded without cookies.",
