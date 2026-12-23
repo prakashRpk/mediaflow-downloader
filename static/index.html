@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediaFlow — YouTube &amp; Instagram Downloader</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <main class="container">
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">▶</span>
+        <h1>MediaFlow</h1>
+      </div>
+      <p class="subtitle">Download YouTube &amp; Instagram videos and audio in your preferred format &amp; quality</p>
+    </header>
+
+    <section class="search-card glass">
+      <form id="fetch-form" class="url-form">
+        <div class="input-wrapper">
+          <input
+            type="url"
+            id="url-input"
+            placeholder="Paste YouTube or Instagram link (Video, Reel, Post)..."
+            required
+            autocomplete="off"
+          />
+          <button type="button" id="paste-btn" class="btn-ghost" title="Paste from clipboard">
+            Paste
+          </button>
+        </div>
+        <button type="submit" id="fetch-btn" class="btn-primary">
+          <span class="btn-text">Fetch Video</span>
+          <span class="spinner hidden" id="fetch-spinner"></span>
+        </button>
+      </form>
+      <div id="error-box" class="error-box hidden"></div>
+    </section>
+
+    <section id="result-card" class="result-card glass hidden">
+      <div class="video-preview">
+        <div class="thumb-wrap">
+          <img id="video-thumb" src="" alt="Video thumbnail" />
+          <span id="video-duration" class="duration-badge"></span>
+        </div>
+        <div class="video-meta">
+          <span id="platform-badge" class="platform-badge hidden"></span>
+          <h2 id="video-title"></h2>
+          <p id="video-uploader" class="uploader"></p>
+        </div>
+      </div>
+
+      <div class="options-grid">
+        <div class="option-group">
+          <label class="option-label">1. Select Format</label>
+          <div class="format-tabs" id="format-tabs">
+            <button type="button" class="format-btn active" data-format="mp4" data-type="video">
+              <span class="fmt-name">MP4</span>
+              <span class="fmt-tag">Video</span>
+            </button>
+            <button type="button" class="format-btn" data-format="webm" data-type="video">
+              <span class="fmt-name">WEBM</span>
+              <span class="fmt-tag">Video</span>
+            </button>
+            <button type="button" class="format-btn" data-format="mp3" data-type="audio">
+              <span class="fmt-name">MP3</span>
+              <span class="fmt-tag">Audio</span>
+            </button>
+            <button type="button" class="format-btn" data-format="m4a" data-type="audio">
+              <span class="fmt-name">M4A</span>
+              <span class="fmt-tag">Audio</span>
+            </button>
+            <button type="button" class="format-btn" data-format="wav" data-type="audio">
+              <span class="fmt-name">WAV</span>
+              <span class="fmt-tag">Audio</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <label for="quality-select" class="option-label">2. Select Quality</label>
+          <select id="quality-select" class="quality-select"></select>
+        </div>
+      </div>
+
+      <div class="download-actions">
+        <button type="button" id="download-btn" class="btn-download">
+          Download Now
+        </button>
+      </div>
+
+      <div id="progress-wrap" class="progress-wrap hidden">
+        <div class="progress-header">
+          <span id="progress-status">Starting...</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <div id="progress-meta" class="progress-meta"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
