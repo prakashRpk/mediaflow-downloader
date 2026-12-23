@@ -95,6 +95,9 @@ def build_ydl_opts(extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     cookiefile = get_cookiefile_path()
     if cookiefile:
         opts["cookiefile"] = cookiefile
+    proxy_url = os.environ.get("PROXY_URL")
+    if proxy_url and proxy_url.strip():
+        opts["proxy"] = proxy_url.strip()
     if extra:
         opts.update(extra)
     return opts
@@ -316,8 +319,8 @@ async def get_info(payload: InfoRequest) -> Dict[str, Any]:
                 status_code=400,
                 detail=(
                     "YouTube blocked this cloud server IP with a bot check. "
-                    "To fix this on Render, add a COOKIES_TXT environment variable "
-                    "with your YouTube cookies.txt content and redeploy."
+                    "To fix this for all users on Render, add a PROXY_URL (residential proxy) "
+                    "or COOKIES_TXT environment variable in Render and redeploy."
                 ),
             )
         if "instagram" in url.lower() and ("login" in lower_msg or "cookies" in lower_msg):
